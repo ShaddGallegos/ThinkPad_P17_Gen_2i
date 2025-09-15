@@ -1,0 +1,77 @@
+---
+# Default variables for the system_optimizer role
+
+# System hardware specifics
+laptop_model: "ThinkPad P17 Gen 2i"
+product_code: "20YU002KUS"
+gpu_model: "NVIDIA RTX A5000 Mobile"
+
+# Feature flags - set to true/false to enable/disable specific optimizations
+optimize_kde: true
+optimize_nvidia: true
+configure_libvirt: true
+optimize_system_performance: true
+remove_kdeconnect: true
+configure_multi_monitor: true
+
+# KDE optimization settings
+kde_power_management:
+  ac_idle_time: 600
+  ac_dim_time: 300000
+  ac_suspend_time: 900000
+  battery_idle_time: 300
+  battery_dim_time: 120000
+  battery_suspend_time: 600000
+
+# Touchpad settings
+touchpad_settings:
+  accel_factor: 0.35
+  horiz_scroll_delta: 2.0
+  max_speed: 10
+  min_speed: 1.0
+  palm_detect: true
+  scroll_delta: 4.5
+  tap_to_click: true
+  natural_scroll: true
+  pointer_acceleration: 0.2
+
+# TrackPoint settings
+trackpoint_settings:
+  sensitivity: 180
+  speed: 120
+
+# Display scaling factor for high-DPI screen
+display_scale_factor: 1.25
+
+# NVIDIA settings
+nvidia_settings:
+  ac_power_mode: 1  # 0=Performance, 1=Balanced, 2=PowerSaving
+  battery_power_mode: 2
+  enable_coolbits: true
+  memory_transfer_rate_offset: 500
+  enable_persistence_mode: true
+
+# Performance optimization
+performance_tuning:
+  swappiness: 10
+  dirty_ratio: 10
+  dirty_background_ratio: 5
+  disable_watchdog: true
+  transparent_hugepages: "never"
+  io_scheduler:
+    nvme: "none"
+    ssd: "mq-deadline"
+  ssd_mount_options: "defaults,noatime,commit=120"
+  zram_size_ratio: 0.5  # Half of RAM
+  zram_compression: "zstd"
+
+# Services to disable for better performance/battery
+disable_services:
+  - "bluetooth.service"
+  - "avahi-daemon.service"
+  - "cups.service"
+
+# RPM Fusion repositories
+rpmfusion_repos:
+  free: "https://mirrors.rpmfusion.org/free/el/rpmfusion-free-release-$(rpm -E %rhel).noarch.rpm"
+  nonfree: "https://mirrors.rpmfusion.org/nonfree/el/rpmfusion-nonfree-release-$(rpm -E %rhel).noarch.rpm"

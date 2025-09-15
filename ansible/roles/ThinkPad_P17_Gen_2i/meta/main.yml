@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: thinkpad_p17_gen_2i
+  author: GitHub Copilot
+  description: ThinkPad_P17_Gen_2i role
+  company: Personal
+  license: MIT
+  min_ansible_version: 2.9
+  platforms:
+    - name: RHEL
+      versions:
+        - 9

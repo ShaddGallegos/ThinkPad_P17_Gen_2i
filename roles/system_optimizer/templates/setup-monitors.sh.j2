@@ -1,0 +1,65 @@
+#!/bin/bash
+
+# Multi-monitor configuration script
+# Automatically configures displays for ThinkPad P17
+
+# Detect primary display (laptop screen)
+PRIMARY_DISPLAY=$(xrandr | grep "eDP" | cut -d" " -f1)
+if [[ -z "$PRIMARY_DISPLAY" ]]; then
+  PRIMARY_DISPLAY=$(xrandr | grep " connected" | head -n1 | cut -d" " -f1)
+fi
+
+# Get list of all connected displays
+CONNECTED_DISPLAYS=($(xrandr | grep " connected" | cut -d" " -f1))
+
+# Count displays
+NUM_DISPLAYS=${#CONNECTED_DISPLAYS[@]}
+
+echo "Found $NUM_DISPLAYS connected displays"
+echo "Primary display: $PRIMARY_DISPLAY"
+
+# Reset all displays to avoid conflicts
+xrandr --auto
+
+if [[ $NUM_DISPLAYS -eq 1 ]]; then
+  echo "Single display mode"
+  xrandr --output "$PRIMARY_DISPLAY" --primary --auto
+elif [[ $NUM_DISPLAYS -eq 2 ]]; then
+  echo "Dual display mode"
+  # Get the external display
+  EXTERNAL_DISPLAY=""
+  for display in "${CONNECTED_DISPLAYS[@]}"; do
+    if [[ "$display" != "$PRIMARY_DISPLAY" ]]; then
+      EXTERNAL_DISPLAY="$display"
+    fi
+  done
+  
+  # Configure external display to the right of laptop
+  xrandr --output "$PRIMARY_DISPLAY" --primary --auto \
+         --output "$EXTERNAL_DISPLAY" --auto --right-of "$PRIMARY_DISPLAY"
+else
+  echo "Multi-display mode"
+  # Position the laptop in the middle
+  xrandr --output "$PRIMARY_DISPLAY" --primary --auto
+  
+  # Position other monitors to the sides
+  POSITION="right-of"
+  REFERENCE="$PRIMARY_DISPLAY"
+  
+  for display in "${CONNECTED_DISPLAYS[@]}"; do
+    if [[ "$display" != "$PRIMARY_DISPLAY" ]]; then
+      xrandr --output "$display" --auto --"$POSITION" "$REFERENCE"
+      REFERENCE="$display"
+      # Alternate between left and right for additional monitors
+      [[ "$POSITION" == "right-of" ]] && POSITION="left-of" || POSITION="right-of"
+    fi
+  done
+fi
+
+# Apply NVIDIA settings if available
+if command -v nvidia-settings &>/dev/null; then
+  # Save to X configuration
+  nvidia-settings -a "CurrentMetaMode=$(nvidia-settings -q CurrentMetaMode | grep :: | sed 's/.*:://')" > /dev/null 2>&1
+fi
+
+echo "Monitor configuration complete"

@@ -1,0 +1,22 @@
+---
+# Role metadata
+galaxy_info:
+  role_name: system_optimizer
+  author: GitHub Copilot
+  description: Comprehensive system optimization for ThinkPad P17 Gen 2i with NVIDIA RTX A5000
+  company: Your Organization
+  license: MIT
+  min_ansible_version: 2.9
+  platforms:
+    - name: EL
+      versions:
+        - 9
+  galaxy_tags:
+    - thinkpad
+    - nvidia
+    - rtx
+    - optimization
+    - kde
+    - system
+
+dependencies: []

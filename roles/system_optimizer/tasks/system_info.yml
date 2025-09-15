@@ -1,0 +1,58 @@
+---
+# Tasks to gather and display system information
+
+- name: Collect system information
+  block:
+    - name: Get ThinkPad product information
+      ansible.builtin.command: dmidecode -s system-product-name
+      register: thinkpad_product
+      changed_when: false
+      
+    - name: Get CPU information
+      ansible.builtin.command: lscpu
+      register: cpu_info
+      changed_when: false
+
+    - name: Get memory information
+      ansible.builtin.command: free -h
+      register: memory_info
+      changed_when: false
+      
+    - name: Get GPU information
+      ansible.builtin.command: lspci -nnk | grep -A2 "VGA\|3D\|Display"
+      register: gpu_info
+      changed_when: false
+      
+    - name: Get kernel version
+      ansible.builtin.command: uname -r
+      register: kernel_version
+      changed_when: false
+      
+    - name: Get OS information
+      ansible.builtin.command: cat /etc/redhat-release
+      register: os_version
+      changed_when: false
+  
+- name: Display system information
+  ansible.builtin.debug:
+    msg: |
+      System Information for {{ laptop_model }}
+      Product Code: {{ product_code }}
+      -------------------------------------------
+      OS: {{ os_version.stdout }}
+      Kernel: {{ kernel_version.stdout }}
+      Product Name: {{ thinkpad_product.stdout }}
+      GPU: {{ gpu_model }}
+      
+      To see more details, use the system_info tag with -v flag
+  
+- name: Show detailed system information
+  ansible.builtin.debug:
+    msg: |
+      Detailed System Information
+      --------------------------
+      CPU: {{ cpu_info.stdout_lines | select('search', 'Model name') | first | regex_replace('^.*: ', '') }}
+      Memory: {{ memory_info.stdout_lines | select('search', 'Mem:') | first | regex_replace('^Mem:', '') }}
+      GPU Information:
+      {{ gpu_info.stdout }}
+  when: ansible_verbosity > 0

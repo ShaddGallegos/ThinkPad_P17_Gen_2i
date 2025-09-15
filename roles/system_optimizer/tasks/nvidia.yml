@@ -1,0 +1,118 @@
+---
+# Tasks for NVIDIA driver configuration and optimization
+
+- name: Check if NVIDIA driver is installed
+  ansible.builtin.command: nvidia-smi
+  register: nvidia_smi_result
+  changed_when: false
+  failed_when: false
+  
+- name: Install NVIDIA driver prerequisites
+  ansible.builtin.dnf:
+    name:
+      - kernel-devel
+      - kernel-headers
+      - gcc
+      - make
+      - dkms
+      - acpid
+      - libglvnd-glx
+      - libglvnd-opengl
+      - libglvnd-devel
+      - pkgconfig
+    state: present
+  become: true
+  
+- name: Blacklist nouveau driver
+  ansible.builtin.template:
+    src: blacklist-nouveau.conf.j2
+    dest: /etc/modprobe.d/blacklist-nouveau.conf
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  notify: update initramfs
+  
+- name: Remove potentially conflicting drivers
+  ansible.builtin.dnf:
+    name:
+      - xorg-x11-drv-nouveau
+      - "nvidia*"
+      - "cuda*"
+    state: absent
+    skip_broken: true
+    autoremove: false
+  become: true
+  when: nvidia_smi_result.rc != 0
+  ignore_errors: true
+  
+- name: Install NVIDIA drivers from RPM Fusion
+  ansible.builtin.dnf:
+    name: "{{ nvidia_packages }}"
+    state: present
+  become: true
+  notify: rebuild nvidia modules
+  when: nvidia_smi_result.rc != 0
+  
+- name: Create NVIDIA configuration directories
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.config/nvidia"
+    state: directory
+    mode: '0755'
+
+- name: Create NVIDIA power management script
+  ansible.builtin.template:
+    src: nvidia-power-management.sh.j2
+    dest: "{{ ansible_env.HOME }}/.config/nvidia/power-management.sh"
+    mode: '0755'
+    
+- name: Create NVIDIA autostart entry
+  ansible.builtin.template:
+    src: nvidia-power-management.desktop.j2
+    dest: "{{ ansible_env.HOME }}/.config/autostart/nvidia-power-management.desktop"
+    mode: '0644'
+    
+- name: Configure NVIDIA Prime for hybrid graphics
+  ansible.builtin.template:
+    src: 10-nvidia-prime.conf.j2
+    dest: /etc/X11/xorg.conf.d/10-nvidia-prime.conf
+    mode: '0644'
+  become: true
+  when: nvidia_smi_result.rc == 0
+  
+- name: Create ThinkPad P17 NVIDIA optimization script
+  ansible.builtin.template:
+    src: optimize-thinkpad-nvidia.sh.j2
+    dest: "{{ ansible_env.HOME }}/.config/nvidia/optimize-thinkpad.sh"
+    mode: '0755'
+  
+- name: Run NVIDIA optimization script if driver is already installed
+  ansible.builtin.command: "{{ ansible_env.HOME }}/.config/nvidia/optimize-thinkpad.sh"
+  changed_when: true
+  when: nvidia_smi_result.rc == 0
+  
+- name: Install CUDA toolkit if requested
+  ansible.builtin.dnf:
+    name: cuda
+    state: present
+  become: true
+  when: 
+    - nvidia_smi_result.rc == 0
+    - cuda_toolkit is defined 
+    - cuda_toolkit | bool
+
+- name: Add CUDA to PATH in .bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_env.HOME }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK - CUDA PATH"
+    block: |
+      export PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
+      export LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
+  when: 
+    - cuda_toolkit is defined 
+    - cuda_toolkit | bool
+
+- name: Notify reboot required for NVIDIA changes
+  ansible.builtin.debug:
+    msg: "NVIDIA driver configuration complete. A reboot is required to load the new drivers."
+  notify: nvidia drivers installed

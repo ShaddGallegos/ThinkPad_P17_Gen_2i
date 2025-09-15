@@ -1,0 +1,45 @@
+---
+# Variables specific to this role
+
+# Package groups
+basic_dev_packages:
+  - dkms
+  - kernel-devel
+  - kernel-headers
+  - gcc
+  - make
+  - cmake
+  - git
+  - epel-release
+
+kde_packages:
+  - kde-gtk-config
+  - plasma-discover
+  - sddm-kcm
+  - breeze-gtk
+  - kdegraphics-thumbnailers
+
+nvidia_packages:
+  - akmod-nvidia
+  - xorg-x11-drv-nvidia
+  - xorg-x11-drv-nvidia-cuda
+  - xorg-x11-drv-nvidia-cuda-libs
+  - nvidia-settings
+
+libvirt_packages:
+  - libvirt
+  - virt-manager
+  - virt-install
+  - qemu-kvm
+  - bridge-utils
+
+performance_packages:
+  - tuned
+  - htop
+  - iotop
+  - nmon
+  - sysstat
+  - perf
+  - nethogs
+  - ncdu
+  - zram-generator

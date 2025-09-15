@@ -1,0 +1,26 @@
+---
+# Tasks for RPM Fusion repositories setup
+
+- name: Check if RPM Fusion repositories are installed
+  ansible.builtin.command: rpm -q rpmfusion-free-release rpmfusion-nonfree-release
+  register: rpmfusion_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install RPM Fusion repositories
+  ansible.builtin.dnf:
+    name: "{{ item }}"
+    state: present
+    disable_gpg_check: yes
+  loop:
+    - "{{ rpmfusion_repos.free }}"
+    - "{{ rpmfusion_repos.nonfree }}"
+  when: rpmfusion_installed.rc != 0
+  
+- name: Update RPM Fusion packages if already installed
+  ansible.builtin.dnf:
+    name: 
+      - rpmfusion-free-release
+      - rpmfusion-nonfree-release
+    state: latest
+  when: rpmfusion_installed.rc == 0

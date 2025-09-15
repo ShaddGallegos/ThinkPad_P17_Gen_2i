@@ -1,0 +1,87 @@
+---
+# Tasks for KDE Plasma optimization
+
+- name: Install KDE packages
+  ansible.builtin.dnf:
+    name: "{{ kde_packages }}"
+    state: present
+  become: true
+  
+- name: Create backup directory for KDE configuration
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/kde_backup_{{ ansible_date_time.date }}_{{ ansible_date_time.time | regex_replace(':', '') }}"
+    state: directory
+    mode: '0755'
+  register: kde_backup_dir
+  
+- name: Backup KDE configuration files
+  ansible.builtin.copy:
+    src: "{{ ansible_env.HOME }}/{{ item }}"
+    dest: "{{ kde_backup_dir.path }}/"
+    remote_src: yes
+  loop:
+    - .config/plasma*
+    - .config/kde*
+    - .config/kwin*
+    - .local/share/plasma*
+    - .local/share/kxmlgui5
+  ignore_errors: true
+  
+- name: Create KDE configuration directories
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - .config
+    - .config/autostart
+    - .local/bin
+
+- name: Stop KDE services before config changes
+  block:
+    - name: Stop KDE Connect daemon
+      ansible.builtin.command: killall kdeconnectd
+      failed_when: false
+      changed_when: true
+      
+    - name: Stop KDE Wallet daemon
+      ansible.builtin.command: kquitapp5 kwalletd5
+      failed_when: false
+      changed_when: true
+      
+    - name: Stop Plasma Shell
+      ansible.builtin.command: kquitapp5 plasmashell
+      failed_when: false
+      changed_when: true
+  when: ansible_env.XDG_SESSION_TYPE == 'x11' or ansible_env.XDG_SESSION_TYPE == 'wayland'
+
+- name: Configure KDE power management
+  ansible.builtin.template:
+    src: powermanagementprofilesrc.j2
+    dest: "{{ ansible_env.HOME }}/.config/powermanagementprofilesrc"
+    mode: '0644'
+    
+- name: Configure KDE touchpad settings
+  ansible.builtin.template:
+    src: touchpadrc.j2
+    dest: "{{ ansible_env.HOME }}/.config/touchpadrc"
+    mode: '0644'
+
+- name: Configure display scaling for high-DPI screen
+  ansible.builtin.command: >
+    kwriteconfig5 --file {{ ansible_env.HOME }}/.config/kdeglobals
+    --group "KScreen" --key "ScaleFactor" "{{ display_scale_factor }}"
+  changed_when: true
+  
+- name: Configure TrackPoint settings via udev rule
+  ansible.builtin.template:
+    src: 10-trackpoint.rules.j2
+    dest: /etc/udev/rules.d/10-trackpoint.rules
+    mode: '0644'
+  become: true
+  notify: system optimized
+  
+- name: Trigger udev rules update
+  ansible.builtin.command: udevadm trigger
+  changed_when: true
+  become: true

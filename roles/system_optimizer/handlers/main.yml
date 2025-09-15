@@ -1,0 +1,41 @@
+---
+# Handlers for system_optimizer role
+
+- name: rebuild initramfs
+  command: dracut --force
+  listen: update initramfs
+
+- name: rebuild nvidia akmods
+  command: akmods --force
+  listen: rebuild nvidia modules
+
+- name: update nvidia xconfig
+  command: nvidia-xconfig --cool-bits=4
+  listen: update nvidia xorg conf
+
+- name: restart tuned
+  systemd:
+    name: tuned
+    state: restarted
+    enabled: yes
+  listen: restart tuned service
+
+- name: restart libvirtd
+  systemd:
+    name: libvirtd
+    state: restarted
+    enabled: yes
+  listen: restart libvirt service
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+  listen: reload systemd configuration
+
+- name: show reboot message
+  debug:
+    msg: "A system reboot is required for changes to take full effect"
+  listen: 
+    - system optimized
+    - nvidia drivers installed
+    - kernel modules updated

@@ -1,0 +1,18 @@
+[main]
+include=laptop-performance
+
+[cpu]
+governor=performance
+energy_perf_bias=performance
+
+[disk]
+readahead=>4096
+
+[sysctl]
+vm.swappiness={{ performance_tuning.swappiness }}
+vm.dirty_ratio={{ performance_tuning.dirty_ratio }}
+vm.dirty_background_ratio={{ performance_tuning.dirty_background_ratio }}
+kernel.nmi_watchdog={{ performance_tuning.disable_watchdog | int }}
+
+[vm]
+transparent_hugepages={{ performance_tuning.transparent_hugepages }}

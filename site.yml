@@ -1,0 +1,30 @@
+---
+# ThinkPad P17 Gen 2i System Optimizer
+# Main playbook for optimizing ThinkPad P17 with NVIDIA RTX A5000 Mobile
+
+- name: Apply ThinkPad P17 system optimizations
+  hosts: localhost
+  connection: local
+  become: true
+  vars_prompt:
+    - name: run_all
+      prompt: "Apply all optimizations? (yes/no)"
+      private: no
+      default: "no"
+
+  pre_tasks:
+    - name: Check if running on ThinkPad P17
+      shell: dmidecode -s system-product-name
+      register: product_name
+      changed_when: false
+      
+    - name: Ensure running on ThinkPad P17
+      assert:
+        that: "'ThinkPad P17' in product_name.stdout"
+        fail_msg: "This playbook is designed for ThinkPad P17 systems only."
+        success_msg: "Running on ThinkPad P17, proceeding with optimizations."
+      when: not ansible_check_mode
+
+  roles:
+    - role: system_optimizer
+      tags: ['system']

@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# Set NVIDIA power management settings for ThinkPad P17
+# 0 = Optimal Performance, 1 = Balanced, 2 = Maximum Power Saving
+
+# When on battery, use maximum power saving
+on_battery() {
+  nvidia-settings -a "[gpu:0]/GpuPowerMizerMode={{ nvidia_settings.battery_power_mode }}" > /dev/null 2>&1
+}
+
+# When on AC, use balanced mode
+on_ac() {
+  nvidia-settings -a "[gpu:0]/GpuPowerMizerMode={{ nvidia_settings.ac_power_mode }}" > /dev/null 2>&1
+}
+
+# Check if on battery
+if on_ac_power; then
+  on_ac
+else
+  on_battery
+fi

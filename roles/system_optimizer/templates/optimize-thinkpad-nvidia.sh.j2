@@ -1,0 +1,37 @@
+#!/bin/bash
+
+# NVIDIA optimization for ThinkPad P17 with RTX A5000 Mobile
+# This applies tweaks for thermal management and performance
+
+# Set performance level (0 = auto, 1 = max performance)
+nvidia-settings -a "[gpu:0]/GPUPerfModes=1" > /dev/null 2>&1
+
+# Enable PowerMizer (0 = adaptive, 1 = prefer maximum performance)
+nvidia-settings -a "[gpu:0]/GPUPowerMizerMode=1" > /dev/null 2>&1
+
+{% if nvidia_settings.enable_coolbits %}
+# Enable coolbits for custom fan control (if desired)
+# Note: This requires running nvidia-settings as root once
+if [ "$EUID" -eq 0 ]; then
+  nvidia-xconfig --cool-bits=4
+fi
+{% endif %}
+
+# Set GPU fan control to auto (safer than manual)
+nvidia-settings -a "[gpu:0]/GPUFanControlState=0" > /dev/null 2>&1
+
+# Apply specific ThinkPad P17 optimizations
+if [ "$(dmidecode -s system-product-name | grep 'ThinkPad P17')" ]; then
+  # Disable auto boost to reduce thermal throttling
+  nvidia-smi --auto-boost-default=0 > /dev/null 2>&1
+  
+  # Set memory transfer rate optimization
+  nvidia-settings -a "[gpu:0]/GPUMemoryTransferRateOffsetAllPerformanceLevels={{ nvidia_settings.memory_transfer_rate_offset }}" > /dev/null 2>&1
+fi
+
+{% if nvidia_settings.enable_persistence_mode %}
+# Ensure persistence mode is enabled
+nvidia-smi -pm 1 > /dev/null 2>&1
+{% endif %}
+
+echo "NVIDIA optimization for ThinkPad P17 complete"

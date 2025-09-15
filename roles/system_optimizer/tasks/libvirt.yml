@@ -1,0 +1,42 @@
+---
+# Tasks to configure libvirt with KVM
+
+- name: Install libvirt and related packages
+  ansible.builtin.dnf:
+    name: "{{ libvirt_packages }}"
+    state: present
+  become: true
+  
+- name: Ensure libvirtd service is enabled and running
+  ansible.builtin.systemd:
+    name: libvirtd
+    state: started
+    enabled: yes
+  become: true
+  notify: restart libvirt service
+  
+- name: Add user to libvirt and kvm groups
+  ansible.builtin.user:
+    name: "{{ ansible_user_id }}"
+    groups: libvirt,kvm
+    append: yes
+  become: true
+  
+- name: Create Polkit rule for passwordless libvirt management
+  ansible.builtin.template:
+    src: 60-libvirt-manage.rules.j2
+    dest: /etc/polkit-1/rules.d/60-libvirt-manage.rules
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  
+- name: Create autostart entry for virt-manager with tray icon
+  ansible.builtin.template:
+    src: virt-manager-tray.desktop.j2
+    dest: "{{ ansible_env.HOME }}/.config/autostart/virt-manager-tray.desktop"
+    mode: '0644'
+  
+- name: Notify that group membership requires logout
+  ansible.builtin.debug:
+    msg: "Libvirt configured. You need to log out and back in for group membership changes to take effect."

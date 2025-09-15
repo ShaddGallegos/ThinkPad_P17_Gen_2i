@@ -1,0 +1,45 @@
+---
+# Main tasks file for system_optimizer role
+
+- name: Include system information tasks
+  ansible.builtin.import_tasks: system_info.yml
+  tags: ['info', 'always']
+
+- name: Install RPM Fusion repositories
+  ansible.builtin.import_tasks: rpmfusion.yml
+  tags: ['repos', 'setup']
+
+- name: Configure and optimize KDE Plasma
+  ansible.builtin.import_tasks: kde.yml
+  tags: ['kde', 'desktop']
+  when: optimize_kde | bool
+
+- name: Configure and optimize NVIDIA drivers
+  ansible.builtin.import_tasks: nvidia.yml
+  tags: ['nvidia', 'drivers']
+  when: optimize_nvidia | bool
+
+- name: Configure libvirt with KVM
+  ansible.builtin.import_tasks: libvirt.yml
+  tags: ['libvirt', 'vm']
+  when: configure_libvirt | bool
+
+- name: Configure multi-monitor setup
+  ansible.builtin.import_tasks: monitors.yml
+  tags: ['monitors', 'display']
+  when: configure_multi_monitor | bool
+
+- name: Apply system performance optimizations
+  ansible.builtin.import_tasks: performance.yml
+  tags: ['performance', 'tuning']
+  when: optimize_system_performance | bool
+
+- name: Remove and block KDE Connect
+  ansible.builtin.import_tasks: remove_kdeconnect.yml
+  tags: ['kdeconnect', 'security']
+  when: remove_kdeconnect | bool
+
+- name: Notify reboot required
+  ansible.builtin.debug:
+    msg: "System optimizations complete. A reboot is recommended to apply all changes."
+  notify: system optimized

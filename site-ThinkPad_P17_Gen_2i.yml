@@ -1,0 +1,23 @@
+---
+# Main playbook for ThinkPad_P17_Gen_2i
+
+- name: Apply ThinkPad_P17_Gen_2i configuration
+  hosts: all
+  become: true
+  
+  # Include variables from env.yml if available
+  pre_tasks:
+    - name: Include environment variables
+      include_vars: "env.yml"
+      ignore_errors: yes
+      tags: always
+  
+  # Apply roles
+  roles:
+    - role: system_optimizer
+  
+  # Post-tasks
+  post_tasks:
+    - name: Verify deployment
+      debug:
+        msg: "ThinkPad_P17_Gen_2i configuration applied successfully"

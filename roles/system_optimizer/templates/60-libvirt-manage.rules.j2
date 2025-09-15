@@ -1,0 +1,5 @@
+polkit.addRule(function(action, subject) {
+  if (subject.user == "{{ ansible_user_id }}" && action.id == "org.libvirt.unix.manage") {
+    return polkit.Result.YES;
+  }
+});

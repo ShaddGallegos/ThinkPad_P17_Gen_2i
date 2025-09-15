@@ -1,0 +1,117 @@
+---
+# Tasks for system performance optimization
+
+- name: Install tuned and performance packages
+  ansible.builtin.dnf:
+    name: "{{ performance_packages }}"
+    state: present
+  become: true
+  
+- name: Ensure tuned service is enabled and started
+  ansible.builtin.systemd:
+    name: tuned
+    state: started
+    enabled: yes
+  become: true
+  notify: restart tuned service
+  
+- name: Set optimal tuned profile for ThinkPad P17 with NVIDIA GPU
+  ansible.builtin.command: tuned-adm profile laptop-performance
+  changed_when: true
+  become: true
+  
+- name: Create custom tuned profile for ThinkPad P17
+  ansible.builtin.file:
+    path: /etc/tuned/thinkpad-p17
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  become: true
+  
+- name: Configure custom tuned profile
+  ansible.builtin.template:
+    src: thinkpad-p17-tuned.conf.j2
+    dest: /etc/tuned/thinkpad-p17/tuned.conf
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  
+- name: Apply the custom tuned profile
+  ansible.builtin.command: tuned-adm profile thinkpad-p17
+  changed_when: true
+  become: true
+  
+- name: Get list of SSDs
+  ansible.builtin.shell: lsblk -d -o name,rota | grep " 0" | awk '{print $1}'
+  register: ssd_list
+  changed_when: false
+  
+- name: Optimize I/O scheduler for SSDs
+  block:
+    - name: Optimize NVMe SSDs
+      ansible.builtin.command: "echo {{ performance_tuning.io_scheduler.nvme }} > /sys/block/{{ item }}/queue/scheduler"
+      with_items: "{{ ssd_list.stdout_lines }}"
+      when: item is match("nvme*")
+      changed_when: true
+      
+    - name: Optimize SATA SSDs
+      ansible.builtin.command: "echo {{ performance_tuning.io_scheduler.ssd }} > /sys/block/{{ item }}/queue/scheduler"
+      with_items: "{{ ssd_list.stdout_lines }}"
+      when: not item is match("nvme*")
+      changed_when: true
+      
+    - name: Disable add_random for SSDs
+      ansible.builtin.command: "echo 0 > /sys/block/{{ item }}/queue/add_random"
+      with_items: "{{ ssd_list.stdout_lines }}"
+      changed_when: true
+      
+    - name: Set optimal nr_requests for SSDs
+      ansible.builtin.command: "echo 256 > /sys/block/{{ item }}/queue/nr_requests"
+      with_items: "{{ ssd_list.stdout_lines }}"
+      changed_when: true
+      
+    - name: Set optimal read_ahead_kb for SSDs
+      ansible.builtin.command: "echo 128 > /sys/block/{{ item }}/queue/read_ahead_kb"
+      with_items: "{{ ssd_list.stdout_lines }}"
+      changed_when: true
+  become: true
+  when: ssd_list.stdout_lines | length > 0
+  
+- name: Backup fstab before modifications
+  ansible.builtin.copy:
+    src: /etc/fstab
+    dest: /etc/fstab.backup
+    remote_src: yes
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  
+- name: Add SSD optimizations to fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: 'defaults'
+    replace: '{{ performance_tuning.ssd_mount_options }}'
+  become: true
+  when: ssd_list.stdout_lines | length > 0
+  
+- name: Disable unnecessary services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: no
+  with_items: "{{ disable_services }}"
+  become: true
+  ignore_errors: true
+  
+- name: Configure ZRAM for improved performance
+  ansible.builtin.template:
+    src: zram-generator.conf.j2
+    dest: /etc/systemd/zram-generator.conf
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  notify: reload systemd configuration

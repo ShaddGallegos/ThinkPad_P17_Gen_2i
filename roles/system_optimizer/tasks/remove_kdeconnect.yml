@@ -1,0 +1,82 @@
+---
+# Tasks for removing and blocking KDE Connect
+
+- name: Check if KDE Connect is installed
+  ansible.builtin.command: rpm -q kdeconnect kde-connect kdeconnectd
+  register: kdeconnect_installed
+  failed_when: false
+  changed_when: false
+  
+- name: Remove KDE Connect if installed
+  ansible.builtin.dnf:
+    name:
+      - kdeconnect
+      - kde-connect
+      - kdeconnectd
+    state: absent
+    skip_broken: true
+  become: true
+  when: kdeconnect_installed.rc == 0
+  
+- name: Create dnf config backup
+  ansible.builtin.copy:
+    src: /etc/dnf/dnf.conf
+    dest: /etc/dnf/dnf.conf.backup
+    remote_src: yes
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  when: kdeconnect_installed.rc == 0
+  
+- name: Check if dnf.conf exists
+  ansible.builtin.stat:
+    path: /etc/dnf/dnf.conf
+  register: dnf_conf
+  
+- name: Create dnf.conf if it doesn't exist
+  ansible.builtin.file:
+    path: /etc/dnf/dnf.conf
+    state: touch
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  when: not dnf_conf.stat.exists
+  
+- name: Add exclude line to dnf.conf if not exists
+  ansible.builtin.lineinfile:
+    path: /etc/dnf/dnf.conf
+    line: "exclude=kdeconnect* kde-connect*"
+    state: present
+    regexp: "^exclude="
+  become: true
+  when: dnf_conf.stat.exists
+  
+- name: Mask KDE Connect services
+  ansible.builtin.systemd:
+    name: kdeconnectd.service
+    state: stopped
+    masked: yes
+  become: true
+  failed_when: false
+  
+- name: Remove KDE Connect autostart file
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.config/autostart/org.kde.kdeconnect.daemon.desktop"
+    state: absent
+  
+- name: Create blocking file for KDE Connect
+  ansible.builtin.file:
+    path: /usr/lib64/libkdeconnect.so.blocked
+    state: touch
+    owner: root
+    group: root
+    mode: '0644'
+  become: true
+  
+- name: Set immutable flag on blocking file (Optional)
+  ansible.builtin.command: chattr +i /usr/lib64/libkdeconnect.so.blocked
+  become: true
+  ignore_errors: true
+  changed_when: true

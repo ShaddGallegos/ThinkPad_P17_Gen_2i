@@ -1,0 +1,25 @@
+---
+# Tasks to configure multi-monitor setup
+
+- name: Create bin directory if it doesn't exist
+  ansible.builtin.file:
+    path: "{{ ansible_env.HOME }}/.local/bin"
+    state: directory
+    mode: '0755'
+
+- name: Create multi-monitor setup script
+  ansible.builtin.template:
+    src: setup-monitors.sh.j2
+    dest: "{{ ansible_env.HOME }}/.local/bin/setup-monitors.sh"
+    mode: '0755'
+    
+- name: Create autostart entry for monitor setup
+  ansible.builtin.template:
+    src: monitor-setup.desktop.j2
+    dest: "{{ ansible_env.HOME }}/.config/autostart/monitor-setup.desktop"
+    mode: '0644'
+    
+- name: Run monitor setup script if in graphical session
+  ansible.builtin.command: "{{ ansible_env.HOME }}/.local/bin/setup-monitors.sh"
+  changed_when: true
+  when: ansible_env.DISPLAY is defined
